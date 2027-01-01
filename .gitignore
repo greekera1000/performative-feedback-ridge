@@ -2,3 +2,5 @@ pmlb_data/
 __pycache__/
 scripts/many_datasets_results.csv
 scripts/explain_14_results.csv
+scripts/compare_with_paper_results.csv
+scripts/flip_points.csv
