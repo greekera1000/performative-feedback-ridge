@@ -1,10 +1,10 @@
 # When does performative feedback stop helping ridge regression?
 
-This repository tests a claim from *Optimal Regularization for Performative Learning* (Cyffers et al., ICML 2026; [arXiv:2510.12249](https://arxiv.org/abs/2510.12249)) on real data, and extends their small-feedback formula to strong feedback, to predict when the benefit turns into harm.
+This repository tests a claim from *Optimal Regularization for Performative Learning* (Cyffers et al., ICML 2026; [arXiv:2510.12249](https://arxiv.org/abs/2510.12249)) on real data, and asks what happens when the feedback is strong. The benefit can turn into harm. The paper does not discuss this, but a lemma in its own appendix already implies it.
 
-![Measured effect of feedback on 14 datasets, with both formulas](figures/formula_vs_14_datasets.png)
+![Measured effect of feedback on 14 datasets, with three formulas](figures/formula_vs_14_datasets.png)
 
-*Dots: measured change in error, with 95% intervals. Solid line: the formula in this repository. Dashed line: the paper's small-feedback formula.*
+*Dots: measured change in error, with 95% intervals. Dashed: the paper's small-feedback formula (equation 14). Dotted: its two-round appendix formula (equation 36). Solid: the same recursion followed to its fixed point, used here.*
 
 **The paper's claim.** When a model's predictions change the data it is retrained on ("performative" feedback), the paper shows that in the over-parameterized regime (more features than samples) positive feedback can *improve* the error of an optimally tuned ridge model. Their theory covers small feedback, and their linear real-data experiments never have more features than samples.
 
@@ -14,8 +14,9 @@ This repository tests a claim from *Optimal Regularization for Performative Lear
 
 1. **Strong feedback reverses the benefit, even in the paper's own model.** In the isotropic version of their model (400 features, 200 samples per round, noise 0.2), positive feedback helps up to about `b = 0.2` and hurts beyond about `b = 0.27`. At noise 0.7 it keeps helping up to `b = 0.9`. ([`their_model_results.csv`](results/their_model_results.csv), [figure](figures/their_model_figure.png))
 2. **"More features than samples" is not enough on real data.** Across 14 real datasets from the PMLB benchmark, all with twice as many features as samples per round, feedback clearly hurt 5 datasets at `b = 0.2` and 7 at `b = 0.9`. ([`many_datasets_results.csv`](results/many_datasets_results.csv))
-3. **Removing the small-feedback approximation predicts which datasets are hurt.** Where the measured effect is clear (over 3 standard errors), the formula here gets the direction right in **115 of 116 cases**, with nothing fitted to the measurements. The paper's first-order formula (Theorem 5.1, equation 14) gets 65 of 116, because it predicts a benefit in every case. This is not a failure of their theorem, which is only meant for small feedback; the two formulas agree as `b` goes to 0. ([`compare_with_paper_results.csv`](results/compare_with_paper_results.csv))
-4. **The formula also predicts the sample size where feedback flips from helpful to harmful.** On 581,012 rows of forest cover data it predicted 1,373 and 258 samples for `b = 0.3` and `b = 0.6`, against 1,382 and 267 measured. ([figure for smaller datasets](figures/flip_prediction.png))
+3. **The paper's appendix already implies the reversal.** Lemma C.2 (equation 36) holds for feedback of any size after two rounds of retraining; the paper then keeps only its small-feedback part. Evaluated at larger `b` in the isotropic model with noise 0.2, equation 36 has feedback starting to hurt at `b = 0.30`. Following the same recursion to its fixed point gives `b = 0.27`. ([`rounds_test.py`](scripts/rounds_test.py))
+4. **These formulas predict which real datasets are hurt.** Where the measured effect is clear (over 3 standard errors), the direction is right in 65 of 116 cases for the small-feedback formula, 112 for two rounds, and 115 for the fixed point, with nothing fitted to the measurements. The fixed point matters mainly for the size of the harm: at `b = 0.9`, two rounds gives about 50% to 85% of the measured harm on six of the seven hurt datasets, and misses it on the seventh. ([`compare_with_paper_results.csv`](results/compare_with_paper_results.csv))
+5. **The fixed-point formula also predicts the sample size where feedback flips from helpful to harmful.** On 581,012 rows of forest cover data it predicted 1,373 and 258 samples for `b = 0.3` and `b = 0.6`, against 1,382 and 267 measured. ([figure for smaller datasets](figures/flip_prediction.png))
 
 ## Setup
 
@@ -34,29 +35,31 @@ This repository tests a claim from *Optimal Regularization for Performative Lear
 4. Sampling noise is also fed back through the loop and amplified.
 5. Error = noise + systematic error + sampling noise.
 
-For small `b` this has the same value and slope as equation (14) of the paper, when the feedback is the same on every feature. The effective penalty `T` is their `τ`. The difference is that nothing here is expanded in `b`, and the loop is followed to its fixed point instead of two rounds.
-
-The flip in one line: with 100 equal features, 50 samples and `b = 0.6`, `h = 0.5` and `r = 0.5 / (1 − 0.3) ≈ 0.71`, closer to the ideal 1, so feedback helps. With 100 or more samples, `h = 1` and `r = 1 / 0.4 = 2.5`, so feedback overshoots and hurts.
+This is the paper's own recursion, not a new one. Stopped after two rounds from a zero model it equals equation 36 (checked numerically in `rounds_test.py`), and for small `b` it has the same value and slope as equation 14. The effective penalty `T` is their `τ`. What is added is following the loop until it settles.
 
 ## Results
 
-### This formula against the paper's small-feedback formula (`compare_with_paper.py`)
+### Three formulas against the 14 datasets (`compare_with_paper.py`)
 
 Helps/hurts right, out of the cases where the measured effect is clear:
 
-| `b` | Clear cases | Paper, first order | This formula |
-|---|---|---|---|
-| 0.1 | 12 | 9 | 11 |
-| 0.2 | 13 | 8 | 13 |
-| 0.3 | 13 | 8 | 13 |
-| 0.4 | 14 | 8 | 14 |
-| 0.5 | 14 | 8 | 14 |
-| 0.6 | 13 | 7 | 13 |
-| 0.7 | 13 | 7 | 13 |
-| 0.8 | 13 | 6 | 13 |
-| 0.9 | 11 | 4 | 11 |
-| **All** | **116** | **65** | **115** |
-| Median size of the miss | | 0.0273 | 0.0033 |
+| `b` | Clear cases | Paper, small feedback (eq. 14) | Paper, two rounds (eq. 36) | Fixed point (here) |
+|---|---|---|---|---|
+| 0.1 | 12 | 9 | 11 | 11 |
+| 0.2 | 13 | 8 | 12 | 13 |
+| 0.3 | 13 | 8 | 13 | 13 |
+| 0.4 | 14 | 8 | 14 | 14 |
+| 0.5 | 14 | 8 | 14 | 14 |
+| 0.6 | 13 | 7 | 13 | 13 |
+| 0.7 | 13 | 7 | 13 | 13 |
+| 0.8 | 13 | 6 | 12 | 13 |
+| 0.9 | 11 | 4 | 10 | 11 |
+| **All** | **116** | **65** | **112** | **115** |
+| Median size of the miss, all datasets | | 0.0273 | 0.0056 | 0.0033 |
+| Same, 7 hurt datasets, `b` of 0.5 and above | | 0.1548 | 0.0323 | 0.0099 |
+| Same, other 7 datasets | | 0.0032 | 0.0006 | 0.0013 |
+
+Equation 14 is only meant for small feedback, so its score at large `b` is not a failure of the paper's theorem. On the datasets that are not hurt, two rounds is slightly closer than the fixed point.
 
 ### Flip point on large real data (`big_data_test.py`)
 
@@ -90,13 +93,13 @@ With degree-3 feature products (164 features), the housing predictions were 1.8 
 
 ## Limitations
 
-- **No proof.** The formula uses standard high-dimensional approximations and is checked numerically only.
+- **No proof for the fixed point.** The paper proves the two-round version (Lemma C.2, under its assumptions). The fixed-point version is checked numerically only.
 - **Sizes are approximate.** Over half of the predicted error changes fall outside the measurement's error bars; spam and chess are the weakest.
 - **116 is not 116 independent tests.** It is 14 datasets, each at nine feedback strengths.
 - **The formula sees the full dataset.** With only a few samples, overlap, signal and noise would have to be estimated.
 - **Small datasets reuse rows.** Each round draws at random from one pool, so on diabetes and breast cancer large samples contain many of the same people.
 - **Feedback is simulated**, and applied to every feature, while the paper applies it to some.
-- **The paper's theory already allows correlated features.** What is added here is strong feedback and tests on real over-parameterized data.
+- **The paper's theory already allows correlated features.** What is added here is the reversal at strong feedback, the fixed point, and tests on real over-parameterized data.
 
 ## Run it
 
@@ -110,7 +113,8 @@ python their_model_test.py      # the paper's isotropic model
 python big_data_test.py         # downloads California housing and forest cover
 python many_datasets_test.py    # downloads 14 PMLB datasets, 10+ minutes
 python explain_14.py            # formula against the 14 datasets
-python compare_with_paper.py    # this formula against the paper's, on the 14 datasets
+python compare_with_paper.py    # three formulas on the 14 datasets
+python rounds_test.py           # checks equation 36 and where it reverses, a few seconds
 python flip_points_test.py      # flip points with intervals, a few minutes
 ```
 
@@ -127,9 +131,10 @@ Scripts write their results next to themselves or in the current folder; the cop
 | `big_data_test.py` | Flip points on California housing and forest cover |
 | `many_datasets_test.py` | 14 PMLB datasets, no formula |
 | `explain_14.py` | Formula predictions for the 14 datasets |
-| `compare_with_paper.py` | This formula against the paper's equation (14) on the 14 datasets |
+| `compare_with_paper.py` | The paper's equations 14 and 36, and the fixed point, on the 14 datasets |
+| `rounds_test.py` | Checks the recursion against equation 36 and finds the reversal by number of rounds |
 | `flip_points_test.py` | Predicted and measured flip points with bootstrap intervals |
 
 ## Author and AI use
 
-By [greekera1000](https://github.com/greekera1000). The codes and this text were developed with the help of an AI assistant (Claude). Released under the [MIT License](LICENSE).
+By [greekera1000](https://github.com/greekera1000). The code, the formula work and this text were developed with the help of an AI assistant (Claude). Released under the [MIT License](LICENSE).
