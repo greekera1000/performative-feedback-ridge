@@ -132,4 +132,4 @@ Scripts write their results next to themselves or in the current folder; the cop
 
 ## Author and AI use
 
-By [greekera1000](https://github.com/greekera1000). The code, the formula and this text were developed with the help of an AI assistant (Claude). Released under the [MIT License](LICENSE).
+By [greekera1000](https://github.com/greekera1000). The codes and this text were developed with the help of an AI assistant (Claude). Released under the [MIT License](LICENSE).
