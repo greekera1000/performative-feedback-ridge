@@ -25,6 +25,41 @@ This repository tests a claim from *Optimal Regularization for Performative Lear
 - **Scoring:** error on held-out rows with the original labels, using the best ridge penalty for each feedback strength. The penalty is chosen on half the repeats and scored on the other half.
 - **Data:** real features and labels from scikit-learn datasets (diabetes, breast cancer, California housing, forest cover) and 14 PMLB datasets chosen by a rule fixed before any results: at least 1,000 rows and 30 to 250 features, leaving out artificial data and repeated sources.
 
+## Datasets
+
+These are the datasets behind the results.
+
+### Main test: 14 datasets from PMLB
+
+From the [PMLB benchmark collection](https://github.com/EpistasisLab/pmlb), chosen by the rule above before any results were seen:
+
+| Dataset | What it is |
+|---|---|
+| `201_pol` | Telecom (Pol) |
+| `294_satellite_image` | Satellite images |
+| `4544_GeographicalOriginalofMusic` | Music origin |
+| `chess` | Chess positions |
+| `clean2` | Musk molecules |
+| `coil2000` | Insurance customers |
+| `connect_4` | Connect-4 positions |
+| `dna` | DNA sequences |
+| `kddcup` | Network attacks |
+| `mfeat_factors` | Handwritten digit shapes |
+| `optdigits` | Handwritten digit images |
+| `spambase` | Spam email |
+| `splice` | Gene splicing |
+| `texture` | Image texture |
+
+### Other tests: 5 datasets from scikit-learn
+
+From the [scikit-learn datasets](https://scikit-learn.org/stable/datasets.html):
+
+- **California housing:** 20,640 rows, used for the flip point on large data
+- **Forest cover:** 581,012 rows, used for the flip point on large data
+- **Diabetes:** used in the first feedback, sample-size and flip-point tests
+- **Breast cancer:** used in the first feedback, sample-size and flip-point tests
+- **Digits:** trial run of the 14-dataset script only
+
 ## The formula
 
 [`predict_flip.py`](scripts/predict_flip.py) gives the test error after endless retraining, from each dataset's feature covariance spectrum, signal and noise:
